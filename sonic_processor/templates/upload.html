@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Upload Sonic Log - Sonic Log Processing{% endblock %}
+{% block page_title %}Upload Sonic Log Data{% endblock %}
+{% block content %}
+
+<div class="row">
+  <div class="col-md-8 offset-md-2">
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-upload"></i> Upload New Sonic Log
+      </div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="{{ form.name.id_for_label }}" class="form-label"
+              ><strong>File Name *</strong></label
+            >
+            {{ form.name }} {% if form.name.errors %}
+            <div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.description.id_for_label }}" class="form-label"
+              >Description</label
+            >
+            {{ form.description }}
+            <small class="form-text text-muted"
+              >Optional: Add any relevant information about this dataset</small
+            >
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.file.id_for_label }}" class="form-label"
+              ><strong>Data File *</strong></label
+            >
+            {{ form.file }}
+            <small class="form-text text-muted"
+              >Supported formats: CSV, TXT, XLSX, LAS</small
+            >
+            {% if form.file.errors %}
+            <div class="invalid-feedback d-block">{{ form.file.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <hr />
+
+          <h5>Well Information</h5>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="{{ form.well_name.id_for_label }}" class="form-label"
+                ><strong>Well Name *</strong></label
+              >
+              {{ form.well_name }} {% if form.well_name.errors %}
+              <div class="invalid-feedback d-block">
+                {{ form.well_name.errors.0 }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label for="{{ form.well_type.id_for_label }}" class="form-label"
+                ><strong>Well Type *</strong></label
+              >
+              {{ form.well_type }}
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label
+                for="{{ form.well_location.id_for_label }}"
+                class="form-label"
+                ><strong>Well Location *</strong></label
+              >
+              {{ form.well_location }} {% if form.well_location.errors %}
+              <div class="invalid-feedback d-block">
+                {{ form.well_location.errors.0 }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label
+                for="{{ form.depth_reference.id_for_label }}"
+                class="form-label"
+                ><strong>Depth Reference *</strong></label
+              >
+              {{ form.depth_reference }}
+            </div>
+          </div>
+
+          <hr />
+
+          <div class="form-text mb-3 p-3 bg-light rounded">
+            <strong
+              ><i class="fas fa-info-circle"></i> Expected File Format:</strong
+            >
+            <p class="mb-1">Your CSV/Excel file should contain columns like:</p>
+            <ul class="mb-1">
+              <li><code>Depth</code> or <code>MD</code> - Measured Depth</li>
+              <li>
+                <code>VP</code>, <code>Velocity</code>, or
+                <code>Compressional_Velocity</code> - P-wave velocity
+              </li>
+              <li>
+                <code>VS</code>, <code>Shear_Velocity</code> - Shear wave
+                velocity (optional)
+              </li>
+              <li>
+                <code>Density</code>, <code>RHOB</code> - Formation density
+                (optional)
+              </li>
+            </ul>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="fas fa-upload"></i> Upload & Process
+            </button>
+            <a
+              href="{% url 'logs:dashboard' %}"
+              class="btn btn-secondary btn-lg"
+            >
+              <i class="fas fa-times"></i> Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-header">
+        <i class="fas fa-lightbulb"></i> Tips for Best Results
+      </div>
+      <div class="card-body">
+        <ul>
+          <li>
+            <strong>Data Quality:</strong> Ensure your data has no gaps or null
+            values in critical columns
+          </li>
+          <li>
+            <strong>Depth Ordering:</strong> Depths should be in increasing
+            order for proper visualization
+          </li>
+          <li>
+            <strong>Units:</strong> Make sure velocities are in meters per
+            second (m/s)
+          </li>
+          <li><strong>File Size:</strong> Maximum file size is 100MB</li>
+          <li>
+            <strong>Column Names:</strong> Use standard column names for
+            automatic detection
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

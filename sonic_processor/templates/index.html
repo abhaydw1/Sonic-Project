@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Home - Sonic Log Processing{% endblock %}
+{% block page_title %}Welcome to Sonic Log Processing & Visualization{% endblock %}
+{% block content %}
+<div class="row mb-4">
+  <div class="col-md-12">
+    <div
+      style="
+        background: linear-gradient(135deg, #1f3a93 0%, #3498db 100%);
+        color: white;
+        padding: 40px;
+        border-radius: 15px;
+      "
+    >
+      <h1 style="margin-bottom: 15px">
+        <i class="fas fa-wave-square"></i> Advanced Sonic Log Processing
+        Platform
+      </h1>
+      <p style="margin-bottom: 20px; font-size: 18px">
+        Professional visualization, processing, and interpretation of sonic well
+        log data
+      </p>
+      {% if user.is_authenticated %}
+      <a href="{% url 'logs:upload' %}" class="btn btn-light btn-lg"
+        ><i class="fas fa-upload"></i> Upload New Data</a
+      >
+      <a href="{% url 'logs:dashboard' %}" class="btn btn-outline-light btn-lg"
+        ><i class="fas fa-chart-line"></i> View Dashboard</a
+      >
+      {% else %}
+      <a href="{% url 'admin:login' %}" class="btn btn-light btn-lg"
+        ><i class="fas fa-sign-in-alt"></i> Login to Get Started</a
+      >
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-chart-line" style="font-size: 32px; color: #3498db"></i>
+      <div class="number">{{ total_wells }}</div>
+      <div class="label">Total Wells Processed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-database" style="font-size: 32px; color: #2ecc71"></i>
+      <div class="number">{{ total_data_points }}</div>
+      <div class="label">Data Points Analyzed</div>
+    </div>
+  </div>
+  {% if user.is_authenticated %}
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-user" style="font-size: 32px; color: #f39c12"></i>
+      <div class="number">{{ user_uploads }}</div>
+      <div class="label">Your Uploads</div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-cogs" style="font-size: 32px; color: #e74c3c"></i>
+      <div class="number">8+</div>
+      <div class="label">Analysis Tools</div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="fas fa-features"></i> Key Features
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled">
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>Data Upload</strong> - Upload CSV, Excel, and text sonic log
+            files
+          </li>
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>Real-time Processing</strong> - Automatic data validation
+            and calculation of elastic properties
+          </li>
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>Interactive Visualization</strong> - Plotly-based 2D/3D
+            interactive charts
+          </li>
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>Quality Control</strong> - Anomaly detection and quality
+            assessment
+          </li>
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>Elastic Properties</strong> - Calculate Poisson's ratio,
+            Young's modulus, bulk modulus
+          </li>
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>Interpretation Reports</strong> - Generate comprehensive
+            analysis reports
+          </li>
+          <li style="margin-bottom: 12px">
+            <i class="fas fa-check text-success"></i>
+            <strong>API Access</strong> - REST API for programmatic access
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="fas fa-info-circle"></i> About Sonic Logging
+      </div>
+      <div class="card-body">
+        <p>
+          Sonic well logging measures the propagation velocity of acoustic
+          (sound) waves in rock formations. This data provides valuable
+          information about:
+        </p>
+        <ul>
+          <li>
+            <strong>Compressional (P-wave) Velocity:</strong> First arrival
+            travel time
+          </li>
+          <li>
+            <strong>Shear (S-wave) Velocity:</strong> Transverse wave velocity
+          </li>
+          <li>
+            <strong>Acoustic Impedance:</strong> P-wave velocity × density
+          </li>
+          <li><strong>Lithology:</strong> Rock type identification</li>
+          <li>
+            <strong>Elastic Properties:</strong> Young's modulus, Poisson's
+            ratio, bulk modulus
+          </li>
+          <li>
+            <strong>Seismic Interpretation:</strong> Integration with seismic
+            surveys
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if recent_uploads %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="card">
+      <div class="card-header"><i class="fas fa-list"></i> Recent Uploads</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Well Name</th>
+              <th>File Name</th>
+              <th>Status</th>
+              <th>Data Points</th>
+              <th>Uploaded</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in recent_uploads %}
+            <tr>
+              <td><strong>{{ log.well_name }}</strong></td>
+              <td>{{ log.get_file_name }}</td>
+              <td>
+                {% if log.status == 'completed' %}
+                <span class="badge badge-success"
+                  ><i class="fas fa-check"></i> Completed</span
+                >
+                {% elif log.status == 'processing' %}
+                <span class="badge badge-warning"
+                  ><i class="fas fa-spinner fa-spin"></i> Processing</span
+                >
+                {% elif log.status == 'pending' %}
+                <span class="badge badge-info"
+                  ><i class="fas fa-hourglass"></i> Pending</span
+                >
+                {% else %}
+                <span class="badge badge-danger"
+                  ><i class="fas fa-times"></i> Failed</span
+                >
+                {% endif %}
+              </td>
+              <td>{{ log.total_points }}</td>
+              <td>{{ log.uploaded_at|date:"M d, Y" }}</td>
+              <td>
+                <a
+                  href="{% url 'logs:log_detail' log.id %}"
+                  class="btn btn-sm btn-primary"
+                  ><i class="fas fa-eye"></i> View</a
+                >
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %} {% endblock %}

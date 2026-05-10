@@ -1,0 +1,768 @@
+{% extends "base.html" %} {% block title %}{{ sonic_log.well_name }} -
+Multi-Track Sonic Log{% endblock %} {% block page_title %}{{ sonic_log.well_name
+}} - Professional Well Log Display{% endblock %} {% block content %}
+<div class="container-fluid">
+  <!-- Professional Well Log Header -->
+  <div class="row mb-3">
+    <div class="col-md-12">
+      <div class="card border-primary" style="background-color: #f0f4f8">
+        <div class="card-body p-3">
+          <div class="row">
+            <!-- Left Column: Well Information -->
+            <div class="col-md-3">
+              <h6
+                class="text-uppercase font-weight-bold"
+                style="
+                  color: #1a3a6b;
+                  border-bottom: 2px solid #1a3a6b;
+                  padding-bottom: 8px;
+                "
+              >
+                Well Information
+              </h6>
+              <table class="table table-sm" style="font-size: 0.85rem">
+                <tr>
+                  <td class="font-weight-bold">Well Name:</td>
+                  <td><strong>{{ header_info.well_name }}</strong></td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Location:</td>
+                  <td>{{ header_info.well_location }}</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Well Type:</td>
+                  <td>{{ header_info.well_type }}</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Depth Ref:</td>
+                  <td>{{ header_info.depth_reference }}</td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Center-Left Column: Depth Information -->
+            <div class="col-md-3">
+              <h6
+                class="text-uppercase font-weight-bold"
+                style="
+                  color: #1a3a6b;
+                  border-bottom: 2px solid #1a3a6b;
+                  padding-bottom: 8px;
+                "
+              >
+                Depth Information
+              </h6>
+              <table class="table table-sm" style="font-size: 0.85rem">
+                <tr>
+                  <td class="font-weight-bold">Depth Start:</td>
+                  <td>{{ header_info.depth_start }} m</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Depth End:</td>
+                  <td>{{ header_info.depth_end }} m</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Total Thickness:</td>
+                  <td><strong>{{ header_info.total_thickness }} m</strong></td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Data Points:</td>
+                  <td>{{ header_info.total_data_points }}</td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Center-Right Column: Service Information -->
+            <div class="col-md-3">
+              <h6
+                class="text-uppercase font-weight-bold"
+                style="
+                  color: #1a3a6b;
+                  border-bottom: 2px solid #1a3a6b;
+                  padding-bottom: 8px;
+                "
+              >
+                Service Information
+              </h6>
+              <table class="table table-sm" style="font-size: 0.85rem">
+                <tr>
+                  <td class="font-weight-bold">Operator:</td>
+                  <td>{{ header_info.operator }}</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Service Co:</td>
+                  <td>{{ header_info.service_company }}</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Uploaded:</td>
+                  <td>{{ header_info.uploaded_date }}</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Processed:</td>
+                  <td>{{ header_info.processed_date }}</td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Right Column: Data Quality -->
+            <div class="col-md-3">
+              <h6
+                class="text-uppercase font-weight-bold"
+                style="
+                  color: #1a3a6b;
+                  border-bottom: 2px solid #1a3a6b;
+                  padding-bottom: 8px;
+                "
+              >
+                Data Quality
+              </h6>
+              <table class="table table-sm" style="font-size: 0.85rem">
+                <tr>
+                  <td class="font-weight-bold">Completion:</td>
+                  <td>
+                    <span class="badge badge-success"
+                      >{{ header_info.data_quality }}</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Avg DT:</td>
+                  <td>{{ avg_dt|floatformat:2 }} µs/ft</td>
+                </tr>
+                <tr>
+                  <td class="font-weight-bold">Avg GR:</td>
+                  <td>{{ avg_gamma_ray|floatformat:1 }} API</td>
+                </tr>
+                {% if quality_metrics %}
+                <tr>
+                  <td class="font-weight-bold">Valid Samples:</td>
+                  <td>{{ quality_metrics.valid_samples }}</td>
+                </tr>
+                {% endif %}
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Section -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h3>
+            <i class="fas fa-project-diagram"></i> Multi-Track Sonic Log Display
+          </h3>
+          <small>Well: {{ sonic_log.well_name }} | Location: {{ sonic_log.well_location }} | Depth Range: {{ sonic_log.depth_start|floatformat:0 }}m - {{ sonic_log.depth_end|floatformat:0 }}m</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Plots - Side by Side -->
+  <div class="row mb-4">
+    <!-- Plot 1: VP/VS/Density Multi-Track (NEW - Main Track) -->
+    <div class="col-lg-12 col-md-12 mb-3">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h6 class="mb-0">
+            <i class="fas fa-layer-group"></i> Velocity & Density Multi-Track
+            Log (VP, VS, Density)
+          </h6>
+        </div>
+        <div class="card-body" style="padding: 0">
+          <!-- Column Headers for Well Log -->
+          <div
+            style="
+              display: flex;
+              border-bottom: 3px solid #333;
+              background-color: #f0f0f0;
+              padding: 15px 0;
+              margin-bottom: 10px;
+            "
+          >
+            <!-- Depth Column Header -->
+            <div
+              style="
+                width: 8%;
+                text-align: center;
+                border-right: 2px solid #333;
+                padding: 10px;
+                background-color: #e8e8e8;
+              "
+            >
+              <div style="font-weight: bold; font-size: 12px; color: #333">
+                DEPTH
+              </div>
+              <div style="font-size: 10px; color: #666; margin-top: 3px">m</div>
+            </div>
+
+            <!-- GR (Gamma Ray) Track Header -->
+            <div
+              style="
+                width: 27%;
+                text-align: center;
+                border-right: 2px solid #333;
+                padding: 10px;
+              "
+            >
+              <div style="font-weight: bold; font-size: 13px; color: #1f77b4">
+                GR
+              </div>
+              <div style="font-size: 10px; color: #666; margin-top: 3px">
+                API
+              </div>
+              <div
+                id="vp-range"
+                style="
+                  font-size: 9px;
+                  color: #999;
+                  margin-top: 5px;
+                  border-top: 1px solid #ccc;
+                  padding-top: 5px;
+                "
+              >
+                0 - 150
+              </div>
+            </div>
+
+            <!-- DT (Compressional Slowness) Track Header -->
+            <div
+              style="
+                width: 27%;
+                text-align: center;
+                border-right: 2px solid #333;
+                padding: 10px;
+              "
+            >
+              <div style="font-weight: bold; font-size: 13px; color: #d62728">
+                DT
+              </div>
+              <div style="font-size: 10px; color: #666; margin-top: 3px">
+                µs/ft
+              </div>
+              <div
+                id="vs-range"
+                style="
+                  font-size: 9px;
+                  color: #999;
+                  margin-top: 5px;
+                  border-top: 1px solid #ccc;
+                  padding-top: 5px;
+                "
+              >
+                50 - 180
+              </div>
+            </div>
+
+            <!-- DTS (Shear Slowness) Track Header -->
+            <div style="width: 38%; text-align: center; padding: 10px">
+              <div style="font-weight: bold; font-size: 13px; color: #ff7f0e">
+                DTS
+              </div>
+              <div style="font-size: 10px; color: #666; margin-top: 3px">
+                µs/ft
+              </div>
+              <div
+                id="density-range"
+                style="
+                  font-size: 9px;
+                  color: #999;
+                  margin-top: 5px;
+                  border-top: 1px solid #ccc;
+                  padding-top: 5px;
+                "
+              >
+                2.10 - 2.62
+              </div>
+            </div>
+          </div>
+
+          <!-- Plot Container -->
+          <div
+            id="velocity-density-plot"
+            style="width: 100%; height: 700px"
+          ></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Plots - Side by Side -->
+  <div class="row mb-4">
+    <!-- Plot 2: Multi-Track Log -->
+    <div class="col-lg-6 col-md-12 mb-3">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <h6 class="mb-0">
+            <i class="fas fa-layer-group"></i> Multi-Track Log (ITT, CALI, Vp/Vs)
+          </h6>
+        </div>
+        <div class="card-body" style="padding: 10px">
+          <div id="multitrack-plot" style="width: 100%; height: 500px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plot 3: Vp vs Depth -->
+    <div class="col-lg-6 col-md-12 mb-3">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h6 class="mb-0">
+            <i class="fas fa-chart-area"></i> Vp vs Depth
+          </h6>
+        </div>
+        <div class="card-body" style="padding: 10px">
+          <div id="vp-plot" style="width: 100%; height: 500px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plot 4: Vs vs Depth -->
+    <div class="col-lg-6 col-md-12 mb-3">
+      <div class="card">
+        <div class="card-header bg-danger text-white">
+          <h6 class="mb-0">
+            <i class="fas fa-chart-area"></i> Vs vs Depth
+          </h6>
+        </div>
+        <div class="card-body" style="padding: 10px">
+          <div id="vs-plot" style="width: 100%; height: 500px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plot 4: Sonic Measurements -->
+    <div class="col-lg-6 col-md-12 mb-3">
+      <div class="card">
+        <div class="card-header bg-warning text-dark">
+          <h6 class="mb-0">
+            <i class="fas fa-wave-square"></i> Sonic Measurements (DT & DTS)
+          </h6>
+        </div>
+        <div class="card-body" style="padding: 10px">
+          <div id="velocity-plot" style="width: 100%; height: 500px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plot 5: Caliper -->
+    <div class="col-lg-6 col-md-12 mb-3">
+      <div class="card">
+        <div class="card-header bg-danger text-white">
+          <h6 class="mb-0">
+            <i class="fas fa-chart-line"></i> Caliper (CALI) - Borehole Diameter
+          </h6>
+        </div>
+        <div class="card-body" style="padding: 10px">
+          <div id="impedance-plot" style="width: 100%; height: 500px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Summary Statistics -->
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h5><i class="fas fa-chart-bar"></i> Summary Statistics</h5>
+        </div>
+        <div class="card-body">
+          <table class="table table-sm mb-0">
+            <tr>
+              <td><strong>Total Data Points:</strong></td>
+              <td>{{ data_points_count }}</td>
+            </tr>
+            <tr>
+              <td><strong>Depth Range:</strong></td>
+              <td>{{ sonic_log.depth_start|floatformat:0 }}m - {{ sonic_log.depth_end|floatformat:0 }}m</td>
+            </tr>
+            <tr>
+              <td><strong>Total Thickness:</strong></td>
+              <td>{{ total_thickness|floatformat:0 }}m</td>
+            </tr>
+            <tr>
+              <td><strong>Avg DT:</strong></td>
+              <td>
+                {{ avg_dt|floatformat:2 }} µs/ft
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Avg Gamma Ray:</strong></td>
+              <td>{{ avg_gamma_ray|floatformat:1 }} API</td>
+            </tr>
+            <tr>
+              <td><strong>Data Quality:</strong></td>
+              <td>
+                {% if quality_metrics %} {{ quality_metrics.completion_percentage|floatformat:1 }}% Complete {% else %} N/A {% endif %}
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h5><i class="fas fa-info-circle"></i> Well Information</h5>
+        </div>
+        <div class="card-body">
+          <table class="table table-sm mb-0">
+            <tr>
+              <td><strong>Well Name:</strong></td>
+              <td>{{ sonic_log.well_name }}</td>
+            </tr>
+            <tr>
+              <td><strong>Location:</strong></td>
+              <td>{{ sonic_log.well_location }}</td>
+            </tr>
+            <tr>
+              <td><strong>Well Type:</strong></td>
+              <td>{{ sonic_log.get_well_type_display }}</td>
+            </tr>
+            <tr>
+              <td><strong>Depth Reference:</strong></td>
+              <td>{{ sonic_log.depth_reference }}</td>
+            </tr>
+            <tr>
+              <td><strong>Status:</strong></td>
+              <td>
+                {% if sonic_log.status == 'completed' %}
+                <span class="badge badge-success">Completed</span>
+                {% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Uploaded:</strong></td>
+              <td>{{ uploaded_at_formatted }}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Back Button -->
+  <div class="row mt-4 mb-4">
+    <div class="col-md-12">
+      <a
+        href="{% url 'logs:log_detail' sonic_log.id %}"
+        class="btn btn-secondary"
+      >
+        <i class="fas fa-arrow-left"></i> Back to Log Details
+      </a>
+      <a href="{% url 'logs:dashboard' %}" class="btn btn-secondary">
+        <i class="fas fa-home"></i> Back to Dashboard
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Include Plotly -->
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+<script>
+  // Data from Django template - LAS standard columns from CSV
+  var visualization_data = {{ visualization_data|safe }};
+
+  // Create Professional Multi-Track Plot (GR, DT, DTS) - MAIN PLOT
+  function createVelocityDensityMultiTrack() {
+    // Calculate min/max for each track
+    var gr_data = visualization_data.gr.filter(v => v != null && v != 0);
+    var dt_data = visualization_data.dt.filter(v => v != null && v != 0);
+    var dts_data = visualization_data.dts.filter(v => v != null && v != 0);
+
+    var gr_min = Math.min(...gr_data) || 0;
+    var gr_max = Math.max(...gr_data) || 100;
+    var dt_min = Math.min(...dt_data) || 0;
+    var dt_max = Math.max(...dt_data) || 150;
+    var dts_min = Math.min(...dts_data) || 0;
+    var dts_max = Math.max(...dts_data) || 200;
+
+    // Update HTML header with ranges
+    document.getElementById('vp-range').textContent = 'Range: ' + gr_min.toFixed(1) + ' - ' + gr_max.toFixed(1);
+    document.getElementById('vs-range').textContent = 'Range: ' + dt_min.toFixed(1) + ' - ' + dt_max.toFixed(1);
+    document.getElementById('density-range').textContent = 'Range: ' + dts_min.toFixed(1) + ' - ' + dts_max.toFixed(1);
+
+    // GR Track
+    var trace_gr = {
+      x: visualization_data.gr,
+      y: visualization_data.depths,
+      name: 'GR (API)',
+      line: {color: '#1f77b4', width: 2},
+      xaxis: 'x1',
+      yaxis: 'y'
+    };
+
+    // DT Track
+    var trace_dt = {
+      x: visualization_data.dt,
+      y: visualization_data.depths,
+      name: 'DT (µs/ft)',
+      line: {color: '#d62728', width: 2},
+      xaxis: 'x2',
+      yaxis: 'y'
+    };
+
+    // DTS Track
+    var trace_dts = {
+      x: visualization_data.dts,
+      y: visualization_data.depths,
+      name: 'DTS (µs/ft)',
+      line: {color: '#ff7f0e', width: 2},
+      xaxis: 'x3',
+      yaxis: 'y'
+    };
+
+    var layout = {
+      title: '',  // Remove title - using HTML header instead
+      xaxis: {
+        title: '',  // Remove X-axis titles
+        domain: [0.08, 0.35],
+        showgrid: true,
+        gridwidth: 1,
+        gridcolor: 'LightGray'
+      },
+      xaxis2: {
+        title: '',
+        domain: [0.4, 0.67],
+        showgrid: true,
+        gridwidth: 1,
+        gridcolor: 'LightGray'
+      },
+      xaxis3: {
+        title: '',
+        domain: [0.72, 0.99],
+        showgrid: true,
+        gridwidth: 1,
+        gridcolor: 'LightGray'
+      },
+      yaxis: {
+        title: '<b>Depth (m)</b>',
+        autorange: 'reversed',
+        showgrid: true,
+        gridwidth: 1,
+        gridcolor: 'LightGray',
+        zeroline: false
+      },
+      hovermode: 'closest',
+      plot_bgcolor: '#ffffff',
+      paper_bgcolor: '#ffffff',
+      font: {family: 'Arial, sans-serif', size: 11},
+      margin: {l: 80, r: 20, t: 10, b: 50},
+      height: 700
+    };
+
+    Plotly.newPlot('velocity-density-plot', [trace_gr, trace_dt, trace_dts], layout, {responsive: true});
+  }
+
+  // Create Multi-Track Plot (ITT, CALI, SPHI)
+  function createMultiTrackPlot() {
+    var trace_itt = {
+      x: visualization_data.itt,
+      y: visualization_data.depths,
+      name: 'ITT (µs/ft)',
+      line: {color: '#1f77b4', width: 1.5},
+      xaxis: 'x1',
+      yaxis: 'y1'
+    };
+
+    var trace_cali = {
+      x: visualization_data.cali,
+      y: visualization_data.depths,
+      name: 'CALI (inches)',
+      line: {color: '#d62728', width: 1.5},
+      xaxis: 'x2',
+      yaxis: 'y1'
+    };
+
+    var trace_sphi = {
+      x: visualization_data.vp,
+      y: visualization_data.depths,
+      name: 'Vp (m/s)',
+      line: {color: '#1f77b4', width: 1.5},
+      xaxis: 'x3',
+      yaxis: 'y1'
+    };
+
+    var trace_vs = {
+      x: visualization_data.vs,
+      y: visualization_data.depths,
+      name: 'Vs (m/s)',
+      line: {color: '#d62728', width: 1.5},
+      xaxis: 'x3',
+      yaxis: 'y1'
+    };
+
+    var layout = {
+      title: '<b>Multi-Track Log Display (ITT, CALI, Vp & Vs)</b>',
+      xaxis: {title: 'Integrated Transit Time (µs/ft)', domain: [0, 0.3]},
+      xaxis2: {title: 'Caliper Diameter (inches)', domain: [0.35, 0.65]},
+      xaxis3: {title: 'Velocity (m/s)', domain: [0.7, 1]},
+      yaxis: {title: 'Depth (m)', autorange: 'reversed'},
+      hovermode: 'closest',
+      plot_bgcolor: '#f8f9fa',
+      margin: {l: 60, r: 20, t: 50, b: 40}
+    };
+
+    Plotly.newPlot('multitrack-plot', [trace_itt, trace_cali, trace_sphi, trace_vs], layout, {responsive: true});
+  }
+
+  // Create Vp vs Depth Plot
+  function createVpPlot() {
+    var trace = {
+      x: visualization_data.vp,
+      y: visualization_data.depths,
+      type: 'scatter',
+      mode: 'lines',
+      name: 'Vp (m/s)',
+      line: {color: '#1f77b4', width: 2},
+      fill: 'tozeroy',
+      fillcolor: 'rgba(31, 119, 180, 0.2)'
+    };
+
+    var layout = {
+      title: '<b>Vp vs Depth</b>',
+      xaxis: {title: 'Vp (m/s)'},
+      yaxis: {title: 'Depth (m)', autorange: 'reversed'},
+      plot_bgcolor: '#f8f9fa',
+      margin: {l: 60, r: 20, t: 50, b: 40}
+    };
+
+    Plotly.newPlot('vp-plot', [trace], layout, {responsive: true});
+  }
+
+  // Create Vs vs Depth Plot
+  function createVsPlot() {
+    var trace = {
+      x: visualization_data.vs,
+      y: visualization_data.depths,
+      type: 'scatter',
+      mode: 'lines',
+      name: 'Vs (m/s)',
+      line: {color: '#d62728', width: 2},
+      fill: 'tozeroy',
+      fillcolor: 'rgba(214, 39, 40, 0.2)'
+    };
+
+    var layout = {
+      title: '<b>Vs vs Depth</b>',
+      xaxis: {title: 'Vs (m/s)'},
+      yaxis: {title: 'Depth (m)', autorange: 'reversed'},
+      plot_bgcolor: '#f8f9fa',
+      margin: {l: 60, r: 20, t: 50, b: 40}
+    };
+
+    Plotly.newPlot('vs-plot', [trace], layout, {responsive: true});
+  }
+
+  // Create Multi-Track Plot (ITT, CALI, Vp/Vs) - trace_sphi reference updated above
+
+  // Create Sonic Measurements Plot (DT & DTS)
+  function createVelocityPlot() {
+    var trace1 = {
+      x: visualization_data.dt,
+      y: visualization_data.depths,
+      name: 'DT - Compressional (µs/ft)',
+      line: {color: '#d62728', width: 2},
+      yaxis: 'y'
+    };
+
+    var trace2 = {
+      x: visualization_data.dts,
+      y: visualization_data.depths,
+      name: 'DTS - Shear (µs/ft)',
+      line: {color: '#9467bd', width: 2},
+      yaxis: 'y'
+    };
+
+    var layout = {
+      title: '<b>Sonic Measurements (DT & DTS)</b>',
+      xaxis: {title: 'Slowness (µs/ft)'},
+      yaxis: {title: 'Depth (m)', autorange: 'reversed'},
+      plot_bgcolor: '#f8f9fa',
+      hovermode: 'closest',
+      margin: {l: 60, r: 20, t: 50, b: 40}
+    };
+
+    Plotly.newPlot('velocity-plot', [trace1, trace2], layout, {responsive: true});
+  }
+
+  // Create Caliper Plot (CALI)
+  function createImpedancePlot() {
+    var trace = {
+      x: visualization_data.cali,
+      y: visualization_data.depths,
+      type: 'scatter',
+      mode: 'lines',
+      name: 'Caliper (CALI)',
+      line: {color: '#17becf', width: 2},
+      fill: 'tozeroy',
+      fillcolor: 'rgba(23, 190, 207, 0.2)'
+    };
+
+    var layout = {
+      title: '<b>Caliper (CALI) - Borehole Diameter</b>',
+      xaxis: {title: 'Diameter (inches)'},
+      yaxis: {title: 'Depth (m)', autorange: 'reversed'},
+      plot_bgcolor: '#f8f9fa',
+      margin: {l: 60, r: 20, t: 50, b: 40}
+    };
+
+    Plotly.newPlot('impedance-plot', [trace], layout, {responsive: true});
+  }
+
+  // Initialize all plots on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('Initializing all plots with LAS standard columns...');
+    createVelocityDensityMultiTrack();  // GR, DT, DTS
+    createMultiTrackPlot();              // ITT, CALI, Vp & Vs
+    createVpPlot();                      // Vp vs Depth
+    createVsPlot();                      // Vs vs Depth
+    createVelocityPlot();                // DT & DTS
+    createImpedancePlot();               // CALI
+  });
+</script>
+
+<style>
+  .table-sm {
+    font-size: 0.85rem;
+  }
+
+  .badge {
+    font-size: 0.8rem;
+    padding: 0.35rem 0.65rem;
+  }
+
+  .card-header {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .card-header h6 {
+    font-weight: 600;
+    margin-bottom: 0;
+  }
+
+  .bg-info.text-white {
+    background-color: #17a2b8 !important;
+  }
+
+  .bg-success.text-white {
+    background-color: #28a745 !important;
+  }
+
+  .bg-warning.text-dark {
+    background-color: #ffc107 !important;
+    color: #333 !important;
+  }
+
+  .bg-danger.text-white {
+    background-color: #dc3545 !important;
+  }
+</style>
+{% endblock %}

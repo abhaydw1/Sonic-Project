@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: sonic-log-processor
+    runtime: python
+    buildCommand: pip install -r requirements.txt && bash build.sh
+    startCommand: cd sonic_processor && gunicorn sonic_processor.wsgi:application --bind 0.0.0.0:$PORT --workers 3
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        sync: false
+      - key: USE_POSTGRES
+        value: "True"
+      - key: DATABASE_URL
+        sync: false
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+
+  - type: pserv
+    name: sonic-log-db
+    ipAddress: 10.142.0.0
+    plan: standard
+    postgresVersion: 15
+    region: ohio

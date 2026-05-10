@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Quality Control - {{ sonic_log.well_name }}{% endblock %}
+{% block page_title %}Quality Control & Validation - {{ sonic_log.well_name }}{% endblock %}
+{% block content %}
+
+<div class="row mb-4">
+  <div class="col-md-8">
+    {% if quality_metrics %}
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="fas fa-chart-pie"></i> Data Quality Metrics
+      </div>
+      <div class="card-body">
+        <div class="row mb-4">
+          <div class="col-md-6">
+            <h6>Data Completeness</h6>
+            <p class="h5">
+              {{ quality_metrics.completion_percentage|floatformat:1 }}%
+            </p>
+            <div class="progress" style="height: 25px">
+              <div
+                class="progress-bar"
+                role="progressbar"
+                style="width: {{ quality_metrics.completion_percentage }}%;"
+              >
+                {{ quality_metrics.completion_percentage|floatformat:1 }}%
+              </div>
+            </div>
+            <small class="text-muted">
+              Valid: {{ quality_metrics.valid_samples }} / Missing: {{
+              quality_metrics.missing_samples }} / Total: {{
+              quality_metrics.total_samples }}
+            </small>
+          </div>
+          <div class="col-md-6">
+            <h6>Trend Consistency</h6>
+            <p class="h5">
+              {{ quality_metrics.trend_consistency|floatformat:1 }}%
+            </p>
+            <div class="progress" style="height: 25px">
+              <div
+                class="progress-bar bg-success"
+                role="progressbar"
+                style="width: {{ quality_metrics.trend_consistency }}%;"
+              >
+                {{ quality_metrics.trend_consistency|floatformat:1 }}%
+              </div>
+            </div>
+            <small class="text-muted">Smooth velocity trend quality</small>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <h6>VP Statistics</h6>
+            <ul class="list-unstyled">
+              <li>
+                <strong>Min:</strong> {{ quality_metrics.vp_min|floatformat:0 }}
+                m/s
+              </li>
+              <li>
+                <strong>Max:</strong> {{ quality_metrics.vp_max|floatformat:0 }}
+                m/s
+              </li>
+              <li>
+                <strong>Mean:</strong> {{ quality_metrics.vp_mean|floatformat:0
+                }} m/s
+              </li>
+              <li>
+                <strong>Std Dev:</strong> {{
+                quality_metrics.vp_std|floatformat:0 }} m/s
+              </li>
+            </ul>
+          </div>
+          <div class="col-md-6">
+            <h6>VS Statistics</h6>
+            <ul class="list-unstyled">
+              <li>
+                <strong>Min:</strong> {{ quality_metrics.vs_min|floatformat:0 }}
+                m/s
+              </li>
+              <li>
+                <strong>Max:</strong> {{ quality_metrics.vs_max|floatformat:0 }}
+                m/s
+              </li>
+              <li>
+                <strong>Mean:</strong> {{ quality_metrics.vs_mean|floatformat:0
+                }} m/s
+              </li>
+              <li>
+                <strong>Std Dev:</strong> {{
+                quality_metrics.vs_std|floatformat:0 }} m/s
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="row mt-3">
+          <div class="col-md-12">
+            <h6>Anomaly Indicators</h6>
+            <p>
+              <strong>Spike Points Detected:</strong>
+              <span class="badge badge-warning"
+                >{{ quality_metrics.spike_points }}</span
+              >
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-exclamation-triangle"></i> Data Quality Issues
+      </div>
+      <div class="card-body">
+        {% if anomalies %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead>
+              <tr>
+                <th>Issue Type</th>
+                <th>Description</th>
+                <th>Count</th>
+                <th>Severity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for anomaly in anomalies %}
+              <tr>
+                <td>
+                  <strong>{{ anomaly.type|title }}</strong>
+                </td>
+                <td>{{ anomaly.description }}</td>
+                <td>{{ anomaly.count }}</td>
+                <td>
+                  {% if anomaly.severity == 'error' %}
+                  <span class="badge badge-danger"
+                    ><i class="fas fa-times"></i> Error</span
+                  >
+                  {% elif anomaly.severity == 'warning' %}
+                  <span class="badge badge-warning"
+                    ><i class="fas fa-exclamation"></i> Warning</span
+                  >
+                  {% else %}
+                  <span class="badge badge-info"
+                    ><i class="fas fa-info"></i> Info</span
+                  >
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="alert alert-success">
+          <i class="fas fa-check-circle"></i> No significant data quality issues
+          detected!
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="fas fa-lightbulb"></i> Quality Rating
+      </div>
+      <div class="card-body text-center">
+        {% if quality_metrics.completion_percentage >= 95 %}
+        <h3 style="color: #2ecc71">
+          <i class="fas fa-star"></i><i class="fas fa-star"></i
+          ><i class="fas fa-star"></i><i class="fas fa-star"></i
+          ><i class="fas fa-star"></i>
+        </h3>
+        <p><strong>Excellent</strong></p>
+        <small>Very high quality data</small>
+        {% elif quality_metrics.completion_percentage >= 85 %}
+        <h3 style="color: #f39c12">
+          <i class="fas fa-star"></i><i class="fas fa-star"></i
+          ><i class="fas fa-star"></i><i class="fas fa-star"></i>
+        </h3>
+        <p><strong>Good</strong></p>
+        <small>Acceptable for analysis</small>
+        {% else %}
+        <h3 style="color: #e74c3c">
+          <i class="fas fa-star"></i><i class="fas fa-star"></i
+          ><i class="fas fa-star"></i>
+        </h3>
+        <p><strong>Fair</strong></p>
+        <small>May need manual review</small>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><i class="fas fa-tools"></i> Actions</div>
+      <div class="card-body">
+        <a
+          href="{% url 'logs:log_detail' sonic_log.id %}"
+          class="btn btn-block btn-secondary mb-2"
+        >
+          <i class="fas fa-arrow-left"></i> Back
+        </a>
+        <a
+          href="{% url 'logs:visualize' sonic_log.id %}"
+          class="btn btn-block btn-info mb-2"
+        >
+          <i class="fas fa-chart-line"></i> Visualize
+        </a>
+        <a
+          href="{% url 'logs:analysis_report' sonic_log.id %}"
+          class="btn btn-block btn-success"
+        >
+          <i class="fas fa-file-alt"></i> Analysis
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-info-circle"></i> Recommendations
+      </div>
+      <div class="card-body small">
+        {% if quality_metrics.completion_percentage < 80 %}
+        <p>
+          <strong>Data Gap Issue:</strong> Consider interpolating missing values
+          or reviewing the source data.
+        </p>
+        {% endif %} {% if quality_metrics.spike_points > 5 %}
+        <p>
+          <strong>Noisy Data:</strong> Consider applying smoothing or filtering
+          to reduce spikes.
+        </p>
+        {% endif %} {% if quality_metrics.trend_consistency < 70 %}
+        <p>
+          <strong>Inconsistent Trend:</strong> May indicate lithological
+          boundaries or velocity inversions.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

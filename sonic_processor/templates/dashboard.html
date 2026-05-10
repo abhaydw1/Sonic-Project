@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Sonic Log Processing{% endblock %}
+{% block page_title %}Dashboard - Your Sonic Logs{% endblock %}
+{% block content %}
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-cube" style="font-size: 32px; color: #3498db"></i>
+      <div class="number">{{ stats.total_wells }}</div>
+      <div class="label">Total Wells</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i
+        class="fas fa-check-circle"
+        style="font-size: 32px; color: #2ecc71"
+      ></i>
+      <div class="number">{{ stats.processed_wells }}</div>
+      <div class="label">Processed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-hourglass" style="font-size: 32px; color: #f39c12"></i>
+      <div class="number">{{ stats.pending_wells }}</div>
+      <div class="label">Pending</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-box">
+      <i class="fas fa-database" style="font-size: 32px; color: #9b59b6"></i>
+      <div class="number">{{ stats.total_data_points }}</div>
+      <div class="label">Data Points</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="fas fa-list"></i> Your Sonic Log Files</span>
+    <a href="{% url 'logs:upload' %}" class="btn btn-sm btn-success"
+      ><i class="fas fa-plus"></i> Upload New</a
+    >
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Well Name</th>
+          <th>File Name</th>
+          <th>Status</th>
+          <th>Data Points</th>
+          <th>Depth Range</th>
+          <th>Uploaded</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in sonic_logs %}
+        <tr>
+          <td>
+            <strong>{{ log.well_name }}</strong>
+            <br />
+            <small class="text-muted">{{ log.well_location }}</small>
+          </td>
+          <td>{{ log.get_file_name }}</td>
+          <td>
+            {% if log.status == 'completed' %}
+            <span class="badge badge-success"
+              ><i class="fas fa-check"></i> Completed</span
+            >
+            {% elif log.status == 'processing' %}
+            <span class="badge badge-warning"
+              ><i class="fas fa-spinner fa-spin"></i> Processing</span
+            >
+            {% elif log.status == 'pending' %}
+            <span class="badge badge-info"
+              ><i class="fas fa-hourglass"></i> Pending</span
+            >
+            {% else %}
+            <span class="badge badge-danger"
+              ><i class="fas fa-times"></i> Failed</span
+            >
+            {% endif %}
+          </td>
+          <td>{{ log.total_points }}</td>
+          <td>
+            {% if log.depth_start %}{{ log.depth_start|floatformat:0 }} - {{ log.depth_end|floatformat:0 }} m{% else %}-{% endif %}
+          </td>
+          <td>{{ log.uploaded_at|date:"M d, Y" }}</td>
+          <td>
+            <div class="btn-group btn-group-sm" role="group">
+              <a
+                href="{% url 'logs:log_detail' log.id %}"
+                class="btn btn-primary"
+                title="View Details"
+              >
+                <i class="fas fa-eye"></i>
+              </a>
+              {% if log.status == 'completed' %}
+              <a
+                href="{% url 'logs:visualize' log.id %}"
+                class="btn btn-info"
+                title="Visualize"
+              >
+                <i class="fas fa-chart-line"></i>
+              </a>
+              <a
+                href="{% url 'logs:analysis_report' log.id %}"
+                class="btn btn-success"
+                title="Analysis"
+              >
+                <i class="fas fa-file-alt"></i>
+              </a>
+              <a
+                href="{% url 'logs:quality_control' log.id %}"
+                class="btn btn-warning"
+                title="QC"
+              >
+                <i class="fas fa-check-double"></i>
+              </a>
+              {% endif %}
+              <a
+                href="{% url 'logs:delete' log.id %}"
+                class="btn btn-danger"
+                title="Delete"
+              >
+                <i class="fas fa-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4">
+            <p>No sonic logs uploaded yet.</p>
+            <a href="{% url 'logs:upload' %}" class="btn btn-primary"
+              ><i class="fas fa-upload"></i> Upload Your First Data</a
+            >
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav aria-label="Page navigation" class="mt-4">
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+    <li class="page-item">
+      <a class="page-link" href="?page=1">First</a>
+    </li>
+    <li class="page-item">
+      <a class="page-link" href="?page={{ page_obj.previous_page_number }}"
+        >Previous</a
+      >
+    </li>
+    {% endif %} {% for num in page_obj.paginator.page_range %}
+    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+      <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+    </li>
+    {% endfor %} {% if page_obj.has_next %}
+    <li class="page-item">
+      <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+    </li>
+    <li class="page-item">
+      <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}"
+        >Last</a
+      >
+    </li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %} {% endblock %}

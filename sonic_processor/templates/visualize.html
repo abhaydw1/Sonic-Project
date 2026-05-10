@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}Visualization - {{ sonic_log.well_name }}{% endblock %}
+{% block page_title %}Data Visualization - {{ sonic_log.well_name }}{% endblock %}
+{% block content %}
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <form method="get" class="form-inline">
+          <div class="mb-2">
+            <label class="form-label mb-2"
+              ><strong>Analysis Type:</strong></label
+            >
+            {{ filter_form.analysis_type }}
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-2"
+              ><strong>Depth Min (m):</strong></label
+            >
+            {{ filter_form.depth_min }}
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-2"
+              ><strong>Depth Max (m):</strong></label
+            >
+            {{ filter_form.depth_max }}
+          </div>
+          <div class="mb-2 form-check">
+            {{ filter_form.include_quality_filter }}
+            <label class="form-check-label"
+              >Quality filter: High quality data only</label
+            >
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fas fa-filter"></i> Apply Filter
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-9">
+    <div class="card">
+      <div class="card-body">
+        <div id="visualization-chart" style="height: 500px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-12">
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-info-circle"></i> Data Information
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3">
+            <p><strong>Total Data Points:</strong> {{ data_points_count }}</p>
+          </div>
+          <div class="col-md-3">
+            <p><strong>Analysis Type:</strong> {{ analysis_type }}</p>
+          </div>
+          <div class="col-md-3">
+            <p><strong>Well:</strong> {{ sonic_log.well_name }}</p>
+          </div>
+          <div class="col-md-3">
+            <a
+              href="{% url 'logs:log_detail' sonic_log.id %}"
+              class="btn btn-sm btn-secondary"
+            >
+              <i class="fas fa-arrow-left"></i> Back
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block extra_js %}
+<script>
+  const visualizationData = {{ visualization_data|safe }};
+
+  function createVisualization() {
+      const analysisType = visualizationData.analysis_type;
+      let traces = [];
+      let yaxis_title = 'Value';
+      let xaxis_config = {
+          title: 'Depth (m)',
+          showgrid: true,
+          gridwidth: 1,
+          gridcolor: '#ecf0f1'
+      };
+
+      // LAS Standard Sonic Log Measurements
+      if (analysisType === 'sonic_measurements') {
+          // DT (Delta-T Compressional) and DTS (Delta-T Shear)
+          if (visualizationData.dt) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.dt,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'DT - Compressional Slowness (µs/ft)',
+                  line: {color: '#3498db', width: 2},
+                  marker: {size: 3},
+                  yaxis: 'y'
+              });
+          }
+          if (visualizationData.dts) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.dts,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'DTS - Shear Slowness (µs/ft)',
+                  line: {color: '#e74c3c', width: 2},
+                  marker: {size: 3},
+                  yaxis: 'y'
+              });
+          }
+          yaxis_title = 'Slowness (µs/ft)';
+
+      } else if (analysisType === 'gamma_ray') {
+          if (visualizationData.gr) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.gr,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'GR - Gamma Ray (API)',
+                  line: {color: '#9b59b6', width: 2},
+                  marker: {size: 3},
+                  fill: 'tozeroy'
+              });
+          }
+          yaxis_title = 'Gamma Ray (API Units)';
+
+      } else if (analysisType === 'porosity') {
+          if (visualizationData.sphi) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.sphi,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'SPHI - Sonic Porosity',
+                  line: {color: '#16a085', width: 2},
+                  marker: {size: 3},
+                  fill: 'tozeroy'
+              });
+          }
+          yaxis_title = 'Porosity (fraction or %)';
+
+      } else if (analysisType === 'caliper') {
+          if (visualizationData.cali) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.cali,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'CALI - Caliper (inches)',
+                  line: {color: '#f39c12', width: 2},
+                  marker: {size: 3}
+              });
+          }
+          yaxis_title = 'Borehole Diameter (inches)';
+
+      } else if (analysisType === 'transit_times') {
+          if (visualizationData.tt1) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.tt1,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'TT1 - Receiver 1',
+                  line: {color: '#3498db', width: 1.5},
+                  marker: {size: 2}
+              });
+          }
+          if (visualizationData.tt2) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.tt2,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'TT2 - Receiver 2',
+                  line: {color: '#e74c3c', width: 1.5},
+                  marker: {size: 2}
+              });
+          }
+          if (visualizationData.tt3) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.tt3,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'TT3 - Receiver 3',
+                  line: {color: '#2ecc71', width: 1.5},
+                  marker: {size: 2}
+              });
+          }
+          if (visualizationData.tt4) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.tt4,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'TT4 - Receiver 4',
+                  line: {color: '#f39c12', width: 1.5},
+                  marker: {size: 2}
+              });
+          }
+          yaxis_title = 'Transit Time (µs/ft)';
+
+      } else if (analysisType === 'integrated_transit_time') {
+          if (visualizationData.itt) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.itt,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'ITT - Integrated Transit Time',
+                  line: {color: '#34495e', width: 2},
+                  marker: {size: 3},
+                  fill: 'tozeroy'
+              });
+          }
+          yaxis_title = 'Integrated Transit Time (µs/ft)';
+
+      } else if (analysisType === 'velocity_distribution') {
+          // Legacy velocity plots
+          if (visualizationData.vp) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.vp,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'P-wave Velocity (VP)',
+                  line: {color: '#3498db', width: 2},
+                  marker: {size: 3}
+              });
+          }
+          if (visualizationData.vs) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.vs,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'S-wave Velocity (VS)',
+                  line: {color: '#e74c3c', width: 2},
+                  marker: {size: 3}
+              });
+          }
+          yaxis_title = 'Velocity (m/s)';
+
+      } else if (analysisType === 'impedance_analysis') {
+          if (visualizationData.impedance) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.impedance,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'Acoustic Impedance',
+                  line: {color: '#2ecc71', width: 2},
+                  marker: {size: 3},
+                  fill: 'tozeroy'
+              });
+          }
+          yaxis_title = 'Acoustic Impedance (kg/m²·s)';
+
+      } else if (analysisType === 'elastic_properties') {
+          if (visualizationData.vp_vs_ratio) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.vp_vs_ratio,
+                  type: 'scatter',
+                  mode: 'lines+markers',
+                  name: 'Vp/Vs Ratio',
+                  line: {color: '#f39c12', width: 2},
+                  marker: {size: 3}
+              });
+          }
+          yaxis_title = 'Velocity Ratio';
+
+      } else {
+          // Default: sonic measurements
+          if (visualizationData.dt) {
+              traces.push({
+                  x: visualizationData.depths,
+                  y: visualizationData.dt,
+                  type: 'scatter',
+                  mode: 'markers',
+                  name: 'DT - Compressional Slowness'
+              });
+          }
+      }
+
+      // If no traces were created, show a message
+      if (traces.length === 0) {
+          traces.push({
+              x: [0],
+              y: [0],
+              type: 'scatter',
+              name: 'No data available',
+              mode: 'markers'
+          });
+      }
+
+      const layout = {
+          title: {
+              text: `${visualizationData.well_name} - ${analysisType.replace(/_/g, ' ')}`,
+              x: 0.5,
+              xanchor: 'center'
+          },
+          xaxis: xaxis_config,
+          yaxis: {
+              title: yaxis_title,
+              showgrid: true,
+              gridwidth: 1,
+              gridcolor: '#ecf0f1'
+          },
+          plot_bgcolor: '#ffffff',
+          paper_bgcolor: '#f8f9fa',
+          hovermode: 'closest',
+          font: {family: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif'},
+          legend: {
+              x: 1.05,
+              y: 1,
+              xanchor: 'left',
+              yanchor: 'top'
+          }
+      };
+
+      const config = {responsive: true, displayModeBar: true};
+      Plotly.newPlot('visualization-chart', traces, layout, config);
+  }
+
+  document.addEventListener('DOMContentLoaded', createVisualization);
+</script>
+{% endblock %}
